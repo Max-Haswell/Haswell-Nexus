@@ -18,7 +18,7 @@ public final class NexusConfig {
     private static boolean autoReplaceOnChunkLoad;
     private static boolean useSourceWorldgenForMappedOres = true;
     private static List<String> oreModPriority = Collections.unmodifiableList(Arrays.asList(
-            "haswellnexus", "ic2", "nuclearcraft", "immersiveengineering", "galaxyspace", "minecraft"
+            "minecraft", "haswellnexus", "ic2", "immersiveengineering", "nuclearcraft", "galaxyspace"
     ));
     private static boolean applyOrePriorityToCraftingRecipes = true;
 
@@ -56,10 +56,10 @@ public final class NexusConfig {
         String[] configuredPriority = configuration.getStringList(
                 "modPriority",
                 "priority",
-                new String[] {"haswellnexus", "IC2", "NuclearCraft", "ImmersiveEngineering", "GalaxySpace", "minecraft"},
+                new String[] {"minecraft", "haswellnexus", "IC2", "ImmersiveEngineering", "NuclearCraft", "GalaxySpace"},
                 "Порядок приоритета для oreCopper/oreTin/oreUranium/oreLead и ingotCopper/ingotTin/ingotLead в OreDictionary и поддерживаемых crafting-рецептах. "
                         + "Первый mod ID с зарегистрированным кандидатом предпочтительнее; добавьте сторонние ID в нужном порядке. "
-                        + "По умолчанию Haswell Nexus выше IC2, NuclearCraft, Immersive Engineering, GalaxySpace и minecraft."
+                        + "Порядок по умолчанию: minecraft, haswellnexus, IC2, ImmersiveEngineering, NuclearCraft, GalaxySpace."
         );
         LinkedHashSet<String> normalizedPriority = new LinkedHashSet<String>();
         for (String modId : configuredPriority) {

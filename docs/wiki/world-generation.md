@@ -58,17 +58,17 @@ count      = round(random.nextGaussian() * sqrt(baseCount) + baseCount)
 
 ### Приоритет предметов и рецептов
 
-В `[priority]` задаётся глобальный порядок mod ID. По умолчанию Haswell Nexus предпочтительнее IC2, NuclearCraft, Immersive Engineering, Galaxy Space и vanilla (`minecraft`) для управляемых ключей руд и слитков:
+В `[priority]` задаётся глобальный порядок mod ID. Первый mod ID с зарегистрированным OreDictionary-кандидатом предпочтителен для управляемых ключей руд и слитков. Порядок по умолчанию: vanilla (`minecraft`), Haswell Nexus, IC2, Immersive Engineering, NuclearCraft и Galaxy Space:
 
 ```properties
 [priority]
 S:modPriority <
+    minecraft
     haswellnexus
     IC2
-    NuclearCraft
     ImmersiveEngineering
+    NuclearCraft
     GalaxySpace
-    minecraft
 >
 B:applyToCraftingRecipes=true
 ```
