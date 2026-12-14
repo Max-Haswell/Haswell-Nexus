@@ -17,7 +17,7 @@ import java.io.File;
 )
 public final class HaswellNexus {
     public static final String MOD_ID = "haswellnexus";
-    public static final String MOD_NAME = "Haswell.Nexus";
+    public static final String MOD_NAME = "Haswell Nexus";
     public static final String VERSION = BuildVersion.VERSION;
 
     @Mod.Instance(MOD_ID)

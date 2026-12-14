@@ -1,7 +1,7 @@
 [
   {
     "modid": "haswellnexus",
-    "name": "Haswell.Nexus",
+    "name": "Haswell Nexus",
     "description": "Настраиваемые руды и единая точка интеграции материалов для сборки.",
     "version": "${version}",
     "mcversion": "${mcversion}",
