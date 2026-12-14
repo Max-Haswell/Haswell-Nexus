@@ -21,7 +21,7 @@
 - Инструмент: кирка; уровень зависит от руды и указан в [таблице руд](ores.md).
 - Текстура: статический локальный PNG `assets/haswellnexus/textures/blocks/ore_<material>.png`, упакованный в Nexus JAR; изображение source-блока и IC2 registry во время рендеринга не запрашиваются.
 - Hardness, resistance, harvest level и XP берутся из локального `OreDefinition` и одинаковы независимо от source-модов.
-- Если включённый source block зарегистрирован, Nexus может сохранить его item-drop и metadata для совместимости с устаревшими машинными рецептами. Без source block Nexus ore выпадает как собственный блок.
+- При добыче каждая Nexus-руда всегда выпадает как собственный Nexus-блок с metadata 0. Тип, количество и metadata дропа полностью задаются Nexus; source-моды для этого не запрашиваются.
 - Копии текстур NuclearCraft и соответствующая лицензия перечислены в `META-INF/NOTICE` и `META-INF/licenses/`.
 - Креативная вкладка: стандартная вкладка блоков Minecraft.
 
