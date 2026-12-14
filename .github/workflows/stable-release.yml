@@ -26,11 +26,20 @@ jobs:
 
       - name: Calculate stable version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          # The first run is v1.0.0; every later workflow run increments the patch.
-          patch=$((GITHUB_RUN_NUMBER - 1))
-          version="1.0.${patch}"
+          release_tags="$(gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease == false) | .tagName')"
+          latest_tag="$(printf '%s\n' "$release_tags" | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+
+          if [[ -z "$latest_tag" ]]; then
+            version="1.0.0"
+          else
+            IFS=. read -r major minor patch <<< "${latest_tag#v}"
+            version="${major}.${minor}.$((patch + 1))"
+          fi
+
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "tag=v${version}" >> "$GITHUB_OUTPUT"
           echo "Building stable release v${version}"
@@ -41,7 +50,24 @@ jobs:
           gradle-version: '2.14.1'
 
       - name: Build Forge mod
-        run: gradle setupDecompWorkspace build -PmodVersion=${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          build_log="$RUNNER_TEMP/gradle-build.log"
+          set +e
+          gradle setupDecompWorkspace build -PmodVersion=${{ steps.version.outputs.version }} > "$build_log" 2>&1
+          build_status=$?
+          set -e
+
+          if [[ $build_status -ne 0 ]]; then
+            while IFS= read -r line; do
+              escaped="${line//'%'/'%25'}"
+              escaped="${escaped//$'\r'/'%0D'}"
+              echo "::error title=Gradle build output::$escaped"
+            done < <(tail -n 40 "$build_log")
+            exit "$build_status"
+          fi
+
+          tail -n 60 "$build_log"
 
       - name: Publish GitHub release
         env:
