@@ -69,8 +69,20 @@ jobs:
               summary.write(details)
               summary.write('\n```\n')
 
-          # A single annotation avoids GitHub Actions' per-step annotation cap.
-          escaped = details.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          # Keep the annotation compact so GitHub does not truncate the cause.
+          markers = (
+              'FAILURE:', 'What went wrong:', 'Execution failed',
+              'Could not resolve', 'Could not find', 'Could not GET',
+              'Could not HEAD', 'Could not determine', 'Caused by:',
+              'Exception', 'BUILD FAILED', 'error:', 'UnknownHost',
+              'SSLHandshake', 'SocketTimeout', 'No space left',
+              'Unsupported major', 'unable to',
+          )
+          failures = [line for line in lines if any(marker.lower() in line.lower() for marker in markers)]
+          annotation = '\n'.join(failures[-30:] if failures else lines[-30:])
+          if len(annotation) > 3000:
+              annotation = annotation[-3000:]
+          escaped = annotation.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f'::error title=Gradle build failure::{escaped}')
           PY
             exit "$build_status"
