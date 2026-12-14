@@ -1,6 +1,5 @@
 package ru.haswell.nexus.world;
 
-import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.command.ICommandSender;
@@ -74,8 +73,8 @@ public final class NexusOreReplacementHandler {
         NexusOreReplacer.replaceInChunk(event.world, chunk);
     }
 
-    @SubscribeEvent
-    public void onServerStopping(FMLServerStoppingEvent event) {
+    /** Clears references after the server lifecycle stops; called from the mod event handler. */
+    public void clearPendingWork() {
         pendingChunks.clear();
         migrationJob = null;
     }
