@@ -1,8 +1,10 @@
 package Haswell.Nexus;
 
 import net.minecraft.block.Block;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import ru.haswell.nexus.NexusBlocks;
+import ru.haswell.nexus.NexusItems;
 import ru.haswell.nexus.OreDefinition;
 import ru.haswell.nexus.config.NexusConfig;
 import ru.haswell.nexus.recipe.NexusOrePriority;
@@ -31,10 +33,26 @@ public final class API {
         return definition == null ? null : definition.getOreDictionaryName();
     }
 
+    /** Returns the shared Nexus ingot item, which uses metadata to identify copper, tin, or lead. */
+    public static Item getIngotItem() {
+        return NexusItems.getIngotItem();
+    }
+
+    /** Returns a Nexus ingot stack for copper, tin, or lead, or null for an unknown material. */
+    public static ItemStack getIngotStack(String materialId) {
+        return NexusItems.getIngotStack(materialId);
+    }
+
+    /** Returns the standard ingot OreDictionary key (ingotCopper, ingotTin, ingotLead). */
+    public static String getIngotOreDictionaryName(String materialId) {
+        NexusItems.IngotDefinition definition = NexusItems.getIngotDefinition(materialId);
+        return definition == null ? null : definition.getOreDictionaryName();
+    }
+
     /**
-     * Returns a copy of the highest-priority stack for a Nexus ore key (oreCopper, oreTin,
-     * oreUranium, oreLead), or null when none of the configured priority mods has registered a candidate.
-     * This does not change Forge's shared, unmodifiable OreDictionary list.
+     * Returns a copy of the highest-priority stack for a Nexus ore or ingot key, or null when none
+     * of the configured priority mods has registered a candidate. This does not change Forge's
+     * shared, unmodifiable OreDictionary list.
      */
     public static ItemStack getPreferredOreStack(String oreDictionaryName) {
         return NexusOrePriority.getPreferredOreStack(oreDictionaryName);

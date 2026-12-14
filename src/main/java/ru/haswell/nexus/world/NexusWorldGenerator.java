@@ -29,7 +29,7 @@ public final class NexusWorldGenerator implements IWorldGenerator {
 
         // The order is intentionally the same as IC2.generate(): copper, tin, uranium, lead.
         for (OreDefinition ore : NexusBlocks.getOres()) {
-            if (NexusOreReplacer.usesSourceWorldgen(ore)) {
+            if (NexusOreReplacer.usesSourceWorldgen(ore, world)) {
                 // Leave worldgen to the source mod. PopulateChunkEvent.Post replaces it only if mapping is enabled.
                 continue;
             }

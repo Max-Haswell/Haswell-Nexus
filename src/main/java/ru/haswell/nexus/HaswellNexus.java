@@ -13,6 +13,7 @@ import ru.haswell.nexus.command.ReplaceLoadedOresCommand;
 import ru.haswell.nexus.config.NexusConfig;
 import ru.haswell.nexus.recipe.NexusOrePriority;
 import ru.haswell.nexus.world.NexusOreReplacementHandler;
+import ru.haswell.nexus.world.NexusOreReplacer;
 import ru.haswell.nexus.world.NexusWorldGenerator;
 
 import java.io.File;
@@ -38,6 +39,8 @@ public final class HaswellNexus {
         NexusConfig.load(getConfigurationFile(event.getSuggestedConfigurationFile().getParentFile()));
         NexusBlocks.registerBlocks();
         NexusBlocks.registerOreDictionaryEntries();
+        NexusItems.registerItems();
+        NexusItems.registerOreDictionaryEntries();
     }
 
     private static File getConfigurationFile(File configurationDirectory) {
@@ -64,6 +67,7 @@ public final class HaswellNexus {
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
         NexusOrePriority.applyConfiguredPriorities();
+        NexusOreReplacer.logSourceMappings();
     }
 
     @Mod.EventHandler

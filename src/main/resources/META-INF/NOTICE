@@ -1,0 +1,16 @@
+Haswell Nexus includes the following copied NuclearCraft textures:
+
+Source repository: https://github.com/Max-Haswell/Nuclear-Craft
+Source revision: 8fc82597d3a4e8665ba1082428104120c3ef8be1
+The upstream NuclearCraft repository's MIT notice lists: Copyright (c) 2020 "tomdodd4598".
+
+Original NuclearCraft texture paths copied into the Nexus namespace:
+- assets/nc/textures/blocks/ore/blockOre0.png (copper ore)
+- assets/nc/textures/blocks/ore/blockOre1.png (tin ore)
+- assets/nc/textures/blocks/ore/blockOre2.png (lead ore)
+- assets/nc/textures/blocks/ore/blockOre4.png (uranium ore)
+- assets/nc/textures/items/materials/0.png (copper ingot)
+- assets/nc/textures/items/materials/1.png (tin ingot)
+- assets/nc/textures/items/materials/2.png (lead ingot)
+
+The corresponding MIT license notice is in META-INF/licenses/NuclearCraft-MIT.txt.

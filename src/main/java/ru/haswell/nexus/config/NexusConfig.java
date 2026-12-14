@@ -3,6 +3,7 @@ package ru.haswell.nexus.config;
 import net.minecraftforge.common.config.Configuration;
 import ru.haswell.nexus.NexusBlocks;
 import ru.haswell.nexus.OreDefinition;
+import ru.haswell.nexus.OreSourceMapping;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -16,9 +17,9 @@ public final class NexusConfig {
     private static float oreDensityFactor = 1.0F;
     private static boolean autoReplaceOnChunkLoad;
     private static boolean useSourceWorldgenForMappedOres = true;
-    private static List<String> oreModPriority = Collections.unmodifiableList(
-            Arrays.asList("haswellnexus", "ic2", "minecraft")
-    );
+    private static List<String> oreModPriority = Collections.unmodifiableList(Arrays.asList(
+            "haswellnexus", "ic2", "nuclearcraft", "immersiveengineering", "galaxyspace", "minecraft"
+    ));
     private static boolean applyOrePriorityToCraftingRecipes = true;
 
     private NexusConfig() {
@@ -34,31 +35,31 @@ public final class NexusConfig {
                 1.0F,
                 0.0F,
                 100.0F,
-                "Коэффициент плотности руд IC2; применяется к генерации Haswell Nexus."
+                "Коэффициент плотности руд; применяется к резервной генерации Haswell Nexus."
         );
 
         autoReplaceOnChunkLoad = configuration.getBoolean(
                 "autoReplaceOnChunkLoad",
                 "replacement",
                 false,
-                "Постепенно заменять руды из таблицы ниже при загрузке старых чанков. По умолчанию выключено."
+                "Постепенно заменять руды из всех включённых сопоставлений ниже при загрузке чанков. По умолчанию выключено; команда replace-loaded обрабатывает уже загруженные чанки текущего измерения."
         );
         useSourceWorldgenForMappedOres = configuration.getBoolean(
                 "useSourceWorldgenForMappedOres",
                 "replacement",
                 true,
-                "Если источник загружен, использовать его генератор и после генерации заменять его руды на блоки Haswell Nexus. "
-                        + "Это предотвращает двойную генерацию. Выключите, если хотите использовать параметры [worldgen] "
-                        + "и отключили генерацию этих руд в исходном моде."
+                "Если source block зарегистрирован, использовать генератор исходного мода; отдельный переключатель mapping определяет, заменять ли его блоки после генерации. "
+                        + "При нескольких установленных источниках каждый может внести свой вклад. Выключите, если хотите использовать параметры [worldgen] "
+                        + "вместо генерации исходных модов и отключили их собственную генерацию."
         );
 
         String[] configuredPriority = configuration.getStringList(
                 "modPriority",
                 "priority",
-                new String[] {"haswellnexus", "IC2", "minecraft"},
-                "Порядок приоритета для oreCopper, oreTin, oreUranium и oreLead в OreDictionary и поддерживаемых рецептах. "
+                new String[] {"haswellnexus", "IC2", "NuclearCraft", "ImmersiveEngineering", "GalaxySpace", "minecraft"},
+                "Порядок приоритета для oreCopper/oreTin/oreUranium/oreLead и ingotCopper/ingotTin/ingotLead в OreDictionary и поддерживаемых crafting-рецептах. "
                         + "Первый mod ID с зарегистрированным кандидатом предпочтительнее; добавьте сторонние ID в нужном порядке. "
-                        + "Если кандидата нет, рецепт не меняется; по умолчанию Haswell Nexus > IC2 > minecraft."
+                        + "По умолчанию Haswell Nexus выше IC2, NuclearCraft, Immersive Engineering, GalaxySpace и minecraft."
         );
         LinkedHashSet<String> normalizedPriority = new LinkedHashSet<String>();
         for (String modId : configuredPriority) {
@@ -71,23 +72,24 @@ public final class NexusConfig {
                 "applyToCraftingRecipes",
                 "priority",
                 true,
-                "Применять modPriority к входам и выходам стандартных ванильных и Forge OreDictionary-рецептов верстака для четырёх руд Nexus. "
+                "Применять modPriority к входам и выходам стандартных ванильных и Forge OreDictionary crafting-рецептов для четырёх руд и трёх слитков Nexus. "
                         + "Машинные и пользовательские recipe handlers не изменяются."
         );
+
+        for (OreSourceMapping sourceMapping : NexusBlocks.getSourceMappings()) {
+            sourceMapping.setReplacementEnabled(configuration.getBoolean(
+                    sourceMapping.getConfigKey(),
+                    "replacement",
+                    true,
+                    "Заменять " + sourceMapping.getDescription() + "."
+            ));
+        }
 
         for (OreDefinition ore : NexusBlocks.getOres()) {
             String material = ore.getMaterialId();
             String russianName = ore.getRussianName();
-            String mappingName = ore.getSourceModId() + "." + ore.getSourceBlockName();
-            String mappingDescription = ore.getSourceModId() + ":" + ore.getSourceBlockName()
-                    + " -> haswellnexus:" + ore.getRegistryName() + " (" + russianName + ").";
-
-            ore.setReplacementEnabled(configuration.getBoolean(
-                    mappingName,
-                    "replacement",
-                    true,
-                    "Заменять " + mappingDescription
-            ));
+            String mappingDescription = "haswellnexus:" + ore.getRegistryName()
+                    + " (" + russianName + ").";
 
             String enabledKey = material + "Ore";
             boolean enabled = configuration.getBoolean(

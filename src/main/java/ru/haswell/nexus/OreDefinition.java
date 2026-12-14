@@ -2,6 +2,9 @@ package ru.haswell.nexus;
 
 import net.minecraft.block.Block;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -19,7 +22,6 @@ public final class OreDefinition {
     private final String registryName;
     private final String sourceModId;
     private final String sourceBlockName;
-    private final String sourceTextureName;
     private final String oreDictionaryName;
     private final String russianName;
 
@@ -33,7 +35,7 @@ public final class OreDefinition {
     private final HeightProfile heightProfile;
 
     private boolean enabled = true;
-    private boolean replacementEnabled = true;
+    private final List<OreSourceMapping> sourceMappings = new ArrayList<OreSourceMapping>();
     private int chancePerChunkPercent = 100;
     private int baseVeinsPer64;
     private int veinSize;
@@ -43,7 +45,6 @@ public final class OreDefinition {
                          String registryName,
                          String sourceModId,
                          String sourceBlockName,
-                         String sourceTextureName,
                          String oreDictionaryName,
                          String russianName,
                          int defaultBaseVeinsPer64,
@@ -57,7 +58,6 @@ public final class OreDefinition {
         this.registryName = registryName;
         this.sourceModId = sourceModId;
         this.sourceBlockName = sourceBlockName;
-        this.sourceTextureName = sourceTextureName;
         this.oreDictionaryName = oreDictionaryName;
         this.russianName = russianName;
         this.defaultBaseVeinsPer64 = defaultBaseVeinsPer64;
@@ -87,8 +87,9 @@ public final class OreDefinition {
         return sourceBlockName;
     }
 
-    public String getSourceTextureName() {
-        return sourceTextureName;
+    /** Local icon in Nexus's block atlas; independent of source-mod resources. */
+    public String getIconName() {
+        return "haswellnexus:" + registryName;
     }
 
     public String getOreDictionaryName() {
@@ -131,12 +132,31 @@ public final class OreDefinition {
         return enabled;
     }
 
+    /** Returns whether at least one configured source mapping for this material is enabled. */
     public boolean isReplacementEnabled() {
-        return replacementEnabled;
+        for (OreSourceMapping mapping : sourceMappings) {
+            if (mapping.isReplacementEnabled()) {
+                return true;
+            }
+        }
+        return false;
     }
 
+    /** Applies one toggle to all source blocks for compatibility with older integrations. */
     public void setReplacementEnabled(boolean replacementEnabled) {
-        this.replacementEnabled = replacementEnabled;
+        for (OreSourceMapping mapping : sourceMappings) {
+            mapping.setReplacementEnabled(replacementEnabled);
+        }
+    }
+
+    public void addSourceMapping(OreSourceMapping mapping) {
+        if (mapping != null && mapping.getTargetOre() == this && !sourceMappings.contains(mapping)) {
+            sourceMappings.add(mapping);
+        }
+    }
+
+    public List<OreSourceMapping> getSourceMappings() {
+        return Collections.unmodifiableList(sourceMappings);
     }
 
     public int getChancePerChunkPercent() {

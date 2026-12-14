@@ -1,29 +1,24 @@
 package ru.haswell.nexus.block;
 
-import cpw.mods.fml.common.Loader;
-import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
-import net.minecraft.util.IIcon;
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 import ru.haswell.nexus.OreDefinition;
+import ru.haswell.nexus.OreSourceMapping;
 
-import java.util.Locale;
 import java.util.Random;
 
-/**
- * A Nexus-owned block that reuses the corresponding source-mod icon and mining drops
- * when that source block is installed. It remains a valid standalone block without IC2.
- */
+/** Nexus ore block with bundled textures and local mining properties. */
 public final class NexusOreBlock extends Block {
     private final OreDefinition definition;
-    private IIcon sourceTexture;
+    private IIcon oreTexture;
     private IIcon fallbackTexture;
-    private volatile Block sourceBlock;
-    private volatile boolean sourceBlockResolved;
+    private volatile OreSourceMapping dropMapping;
+    private volatile boolean dropMappingResolved;
 
     public NexusOreBlock(OreDefinition definition) {
         super(Material.rock);
@@ -38,39 +33,29 @@ public final class NexusOreBlock extends Block {
 
     @Override
     public void registerBlockIcons(IIconRegister iconRegister) {
-        fallbackTexture = iconRegister.registerIcon("iron_ore");
-
-        if (isSourceModLoaded() && getSourceBlock() == null) {
-            // This is also a fallback for IC2 forks which keep the texture asset but
-            // no longer register their original ore block.
-            sourceTexture = iconRegister.registerIcon(definition.getSourceTextureName());
-        }
+        oreTexture = iconRegister.registerIcon(definition.getIconName());
+        fallbackTexture = iconRegister.registerIcon("minecraft:iron_ore");
     }
 
     @Override
     public IIcon getIcon(int side, int metadata) {
-        Block original = getSourceBlock();
-        if (original != null && original != this) {
-            IIcon originalIcon = original.getIcon(side, metadata);
-            if (originalIcon != null) {
-                return originalIcon;
-            }
+        if (oreTexture != null) {
+            return oreTexture;
         }
-
-        if (isSourceModLoaded() && sourceTexture != null) {
-            return sourceTexture;
-        }
-
         return fallbackTexture == null ? super.getIcon(side, metadata) : fallbackTexture;
     }
 
+    /** Keep source-mod item drops compatible while using Nexus-owned block textures and properties. */
     @Override
     public Item getItemDropped(int metadata, Random random, int fortune) {
-        Block original = getSourceBlock();
-        if (original != null && original != this) {
-            Item originalDrop = original.getItemDropped(metadata, random, fortune);
-            if (originalDrop != null) {
-                return originalDrop;
+        OreSourceMapping mapping = getDropMapping();
+        if (mapping != null) {
+            Block source = mapping.getSourceBlock();
+            if (source != null && source != this) {
+                Item item = source.getItemDropped(mapping.getMetadata(), random, fortune);
+                if (item != null) {
+                    return item;
+                }
             }
         }
         return Item.getItemFromBlock(this);
@@ -78,26 +63,38 @@ public final class NexusOreBlock extends Block {
 
     @Override
     public int quantityDropped(Random random) {
-        Block original = getSourceBlock();
-        return original != null && original != this
-                ? original.quantityDropped(random)
-                : super.quantityDropped(random);
+        OreSourceMapping mapping = getDropMapping();
+        if (mapping != null) {
+            Block source = mapping.getSourceBlock();
+            if (source != null && source != this) {
+                return source.quantityDropped(random);
+            }
+        }
+        return 1;
     }
 
     @Override
     public int quantityDropped(int metadata, int fortune, Random random) {
-        Block original = getSourceBlock();
-        return original != null && original != this
-                ? original.quantityDropped(metadata, fortune, random)
-                : super.quantityDropped(metadata, fortune, random);
+        OreSourceMapping mapping = getDropMapping();
+        if (mapping != null) {
+            Block source = mapping.getSourceBlock();
+            if (source != null && source != this) {
+                return source.quantityDropped(mapping.getMetadata(), fortune, random);
+            }
+        }
+        return 1;
     }
 
     @Override
     public int damageDropped(int metadata) {
-        Block original = getSourceBlock();
-        return original != null && original != this
-                ? original.damageDropped(metadata)
-                : super.damageDropped(metadata);
+        OreSourceMapping mapping = getDropMapping();
+        if (mapping != null) {
+            Block source = mapping.getSourceBlock();
+            if (source != null && source != this) {
+                return source.damageDropped(mapping.getMetadata());
+            }
+        }
+        return 0;
     }
 
     @Override
@@ -107,22 +104,20 @@ public final class NexusOreBlock extends Block {
         }
     }
 
-    private Block getSourceBlock() {
-        if (!sourceBlockResolved) {
-            sourceBlockResolved = true;
-            sourceBlock = GameRegistry.findBlock(definition.getSourceModId(), definition.getSourceBlockName());
-            if (sourceBlock == null) {
-                sourceBlock = GameRegistry.findBlock(
-                        definition.getSourceModId().toLowerCase(Locale.ROOT),
-                        definition.getSourceBlockName()
-                );
+    private OreSourceMapping getDropMapping() {
+        if (!dropMappingResolved) {
+            synchronized (this) {
+                if (!dropMappingResolved) {
+                    for (OreSourceMapping candidate : definition.getSourceMappings()) {
+                        if (candidate.isReplacementEnabled() && candidate.getSourceBlock() != null) {
+                            dropMapping = candidate;
+                            break;
+                        }
+                    }
+                    dropMappingResolved = true;
+                }
             }
         }
-        return sourceBlock;
-    }
-
-    private boolean isSourceModLoaded() {
-        return Loader.isModLoaded(definition.getSourceModId())
-                || Loader.isModLoaded(definition.getSourceModId().toLowerCase(Locale.ROOT));
+        return dropMapping;
     }
 }

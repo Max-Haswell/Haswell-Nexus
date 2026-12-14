@@ -1,5 +1,6 @@
 package ru.haswell.nexus.world;
 
+import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.command.ICommandSender;
@@ -44,13 +45,18 @@ public final class NexusOreReplacementHandler {
         }
 
         if (snapshot.isEmpty()) {
+            FMLLog.info("[Haswell Nexus] Ore replacement request ignored: dimension=%d, loadedChunks=0.",
+                    world.provider.dimensionId);
             sender.addChatMessage(new ChatComponentTranslation("commands.haswellnexus.noChunks"));
             return false;
         }
 
         pendingChunks.clear();
         pendingChunks.addAll(snapshot);
-        migrationJob = new MigrationJob(sender, snapshot.size());
+        int dimensionId = world.provider.dimensionId;
+        migrationJob = new MigrationJob(sender, snapshot.size(), dimensionId);
+        FMLLog.info("[Haswell Nexus] RetroGen queued: dimension=%d, loadedChunks=%d, rate=%d chunks/tick.",
+                dimensionId, snapshot.size(), CHUNKS_PER_TICK);
         sender.addChatMessage(new ChatComponentTranslation(
                 "commands.haswellnexus.queued", snapshot.size(), CHUNKS_PER_TICK
         ));
@@ -60,7 +66,7 @@ public final class NexusOreReplacementHandler {
     @SubscribeEvent
     public void onChunkLoad(ChunkEvent.Load event) {
         if (!event.world.isRemote && NexusConfig.isAutoReplaceOnChunkLoad()) {
-            NexusOreReplacer.replaceInChunk(event.world, event.getChunk());
+            NexusOreReplacer.replaceInChunk(event.world, event.getChunk(), "auto-chunk-load");
         }
     }
 
@@ -70,7 +76,7 @@ public final class NexusOreReplacementHandler {
             return;
         }
         Chunk chunk = event.world.getChunkFromChunkCoords(event.chunkX, event.chunkZ);
-        NexusOreReplacer.replaceInChunk(event.world, chunk);
+        NexusOreReplacer.replaceInChunk(event.world, chunk, "new-chunk-populate");
     }
 
     /** Clears references after the server lifecycle stops; called from the mod event handler. */
@@ -88,7 +94,9 @@ public final class NexusOreReplacementHandler {
         for (int i = 0; i < CHUNKS_PER_TICK && !pendingChunks.isEmpty(); i++) {
             Chunk chunk = pendingChunks.remove();
             if (isStillLoaded(chunk)) {
-                migrationJob.replacedBlocks += NexusOreReplacer.replaceInChunk(chunk.worldObj, chunk);
+                migrationJob.replacedBlocks += NexusOreReplacer.replaceInChunk(
+                        chunk.worldObj, chunk, "replace-loaded-command"
+                );
             } else {
                 migrationJob.skippedUnloadedChunks++;
             }
@@ -105,6 +113,12 @@ public final class NexusOreReplacementHandler {
         }
 
         if (pendingChunks.isEmpty()) {
+            FMLLog.info("[Haswell Nexus] RetroGen complete: dimension=%d, processedChunks=%d, "
+                            + "skippedUnloadedChunks=%d, replacedBlocks=%d.",
+                    migrationJob.dimensionId,
+                    migrationJob.processedChunks,
+                    migrationJob.skippedUnloadedChunks,
+                    migrationJob.replacedBlocks);
             migrationJob.sender.addChatMessage(new ChatComponentTranslation(
                     "commands.haswellnexus.completed",
                     migrationJob.processedChunks,
@@ -127,13 +141,15 @@ public final class NexusOreReplacementHandler {
     private static final class MigrationJob {
         private final ICommandSender sender;
         private final int totalChunks;
+        private final int dimensionId;
         private int processedChunks;
         private int skippedUnloadedChunks;
         private int replacedBlocks;
 
-        private MigrationJob(ICommandSender sender, int totalChunks) {
+        private MigrationJob(ICommandSender sender, int totalChunks, int dimensionId) {
             this.sender = sender;
             this.totalChunks = totalChunks;
+            this.dimensionId = dimensionId;
         }
     }
 }

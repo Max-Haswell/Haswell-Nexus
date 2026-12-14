@@ -13,6 +13,7 @@ import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
 import ru.haswell.nexus.NexusBlocks;
+import ru.haswell.nexus.NexusItems;
 import ru.haswell.nexus.OreDefinition;
 import ru.haswell.nexus.config.NexusConfig;
 
@@ -24,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Applies a configured mod-id preference to Haswell Nexus ore keys and common crafting recipes.
+ * Applies a configured mod-id preference to Haswell Nexus ore and ingot keys and common crafting recipes.
  * Forge exposes OreDictionary lists as unmodifiable; this class provides preferred-stack lookups and
  * narrows supported recipes to the highest-priority candidate instead of mutating those lists.
  */
@@ -33,11 +34,12 @@ public final class NexusOrePriority {
     }
 
     /**
-     * Returns a copy of the highest-priority stack for one of Nexus's ore keys (oreCopper, oreTin,
-     * oreUranium, oreLead), or null when none of the configured priority mods has registered a candidate.
+     * Returns a copy of the highest-priority stack for a Nexus ore or ingot key, or null when none
+     * of the configured priority mods has registered a candidate.
      */
     public static ItemStack getPreferredOreStack(String oreDictionaryName) {
-        if (oreDictionaryName == null || oreDictionaryName.isEmpty() || !isManagedOreName(oreDictionaryName)) {
+        if (oreDictionaryName == null || oreDictionaryName.isEmpty()
+                || !isManagedOreDictionaryName(oreDictionaryName)) {
             return null;
         }
         Map<String, Integer> ranks = buildModRanks(NexusConfig.getOreModPriority());
@@ -98,8 +100,7 @@ public final class NexusOrePriority {
 
     private static Map<String, ItemStack> buildPreferredOreMap(Map<String, Integer> ranks) {
         Map<String, ItemStack> preferred = new HashMap<String, ItemStack>();
-        for (OreDefinition ore : NexusBlocks.getOres()) {
-            String oreName = ore.getOreDictionaryName();
+        for (String oreName : getManagedOreDictionaryNames()) {
             ItemStack stack = findPreferredStack(OreDictionary.getOres(oreName, false), ranks, true);
             if (stack != null) {
                 preferred.put(oreName, stack);
@@ -110,8 +111,7 @@ public final class NexusOrePriority {
 
     private static Map<Object, String> buildOreListIndex() {
         Map<Object, String> namesByList = new IdentityHashMap<Object, String>();
-        for (OreDefinition ore : NexusBlocks.getOres()) {
-            String oreName = ore.getOreDictionaryName();
+        for (String oreName : getManagedOreDictionaryNames()) {
             List<ItemStack> stacks = OreDictionary.getOres(oreName, false);
             if (!stacks.isEmpty()) {
                 namesByList.put(stacks, oreName);
@@ -120,13 +120,19 @@ public final class NexusOrePriority {
         return namesByList;
     }
 
-    private static boolean isManagedOreName(String oreName) {
+    private static boolean isManagedOreDictionaryName(String oreName) {
+        return getManagedOreDictionaryNames().contains(oreName);
+    }
+
+    private static List<String> getManagedOreDictionaryNames() {
+        List<String> names = new ArrayList<String>();
         for (OreDefinition ore : NexusBlocks.getOres()) {
-            if (ore.getOreDictionaryName().equals(oreName)) {
-                return true;
-            }
+            names.add(ore.getOreDictionaryName());
         }
-        return false;
+        for (NexusItems.IngotDefinition ingot : NexusItems.getIngots()) {
+            names.add(ingot.getOreDictionaryName());
+        }
+        return names;
     }
 
     private static ItemStack findPreferredStack(List<ItemStack> candidates,
