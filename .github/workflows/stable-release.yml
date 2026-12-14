@@ -44,24 +44,35 @@ jobs:
           echo "tag=v${version}" >> "$GITHUB_OUTPUT"
           echo "Building stable release v${version}"
 
-      - name: Set up Gradle wrapper caching
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Build Forge mod
         shell: bash
         run: |
           build_log="$RUNNER_TEMP/gradle-build.log"
           set +e
-          ./gradlew setupDecompWorkspace build -PmodVersion=${{ steps.version.outputs.version }} > "$build_log" 2>&1
+          ./gradlew --no-daemon --stacktrace --info setupDecompWorkspace build -PmodVersion=${{ steps.version.outputs.version }} > "$build_log" 2>&1
           build_status=$?
           set -e
 
           if [[ $build_status -ne 0 ]]; then
-            while IFS= read -r line; do
-              escaped="${line//'%'/'%25'}"
-              escaped="${escaped//$'\r'/'%0D'}"
-              echo "::error title=Gradle build output::$escaped"
-            done < <(tail -n 40 "$build_log")
+            python3 - "$build_log" "$GITHUB_STEP_SUMMARY" <<'PY'
+          from pathlib import Path
+          import sys
+
+          log_path, summary_path = sys.argv[1:]
+          lines = Path(log_path).read_text(errors='replace').splitlines()
+          excerpt = lines[-180:]
+          details = '\n'.join(excerpt) or '(Gradle produced no output)'
+
+          with open(summary_path, 'a', encoding='utf-8') as summary:
+              summary.write('## Forge build failed\n\n')
+              summary.write('Last 180 lines of the Gradle log:\n\n```text\n')
+              summary.write(details)
+              summary.write('\n```\n')
+
+          # A single annotation avoids GitHub Actions' per-step annotation cap.
+          escaped = details.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Gradle build failure::{escaped}')
+          PY
             exit "$build_status"
           fi
 
