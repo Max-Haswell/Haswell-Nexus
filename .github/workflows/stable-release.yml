@@ -44,6 +44,51 @@ jobs:
           echo "tag=v${version}" >> "$GITHUB_OUTPUT"
           echo "Building stable release v${version}"
 
+      - name: Mirror ForgeGradle 1.2 Minecraft URLs
+        shell: bash
+        run: |
+          download_root=/tmp/mcdownload
+          game_dir="$download_root/Minecraft.Download/versions/1.7.10"
+          mkdir -p "$game_dir"
+
+          python3 - "$game_dir" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import urllib.request
+          from pathlib import Path
+
+          game_dir = Path(sys.argv[1])
+          manifest_url = 'https://piston-meta.mojang.com/mc/game/version_manifest.json'
+          with urllib.request.urlopen(manifest_url) as response:
+              manifest = json.load(response)
+          version = next(item for item in manifest['versions'] if item['id'] == '1.7.10')
+          with urllib.request.urlopen(version['url']) as response:
+              metadata = json.load(response)
+
+          (game_dir / '1.7.10.json').write_text(json.dumps(metadata), encoding='utf-8')
+          for key, filename in (('client', '1.7.10.jar'), ('server', 'minecraft_server.1.7.10.jar')):
+              artifact = metadata['downloads'][key]
+              target = game_dir / filename
+              print(f"Downloading Minecraft 1.7.10 {key} from {artifact['url']}")
+              urllib.request.urlretrieve(artifact['url'], target)
+              digest = hashlib.sha1(target.read_bytes()).hexdigest()
+              if digest != artifact['sha1']:
+                  raise SystemExit(f'{key} jar SHA-1 mismatch: {digest} != {artifact["sha1"]}')
+          PY
+
+          echo '127.0.0.1 s3.amazonaws.com' | sudo tee -a /etc/hosts >/dev/null
+          sudo nohup python3 -m http.server 80 --bind 0.0.0.0 --directory "$download_root" >/tmp/mcserver.log 2>&1 &
+          for attempt in {1..10}; do
+            if curl --noproxy '*' -fsSI http://s3.amazonaws.com/Minecraft.Download/versions/1.7.10/1.7.10.json >/dev/null; then
+              echo 'Legacy ForgeGradle URLs now resolve to verified Mojang downloads.'
+              break
+            fi
+            sleep 1
+          done
+          curl --noproxy '*' -fsSI http://s3.amazonaws.com/Minecraft.Download/versions/1.7.10/1.7.10.jar >/dev/null
+          curl --noproxy '*' -fsSI http://s3.amazonaws.com/Minecraft.Download/versions/1.7.10/minecraft_server.1.7.10.jar >/dev/null
+
       - name: Build Forge mod
         shell: bash
         run: |
