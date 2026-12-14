@@ -50,8 +50,9 @@ ItemStack preferred = Haswell.Nexus.API.getPreferredOreStack("ingotCopper");
 - Текстуры, hardness, resistance, harvest level и XP принадлежат Nexus и задаются локальными ресурсами/`OreDefinition`; иконки и block properties source-модов не читаются.
 - При добыче Nexus-руда всегда выпадает собственным блоком Nexus, с количеством 1 и metadata 0; текстуры, свойства, drop и XP не делегируются source-модам.
 - Все четыре блока и три слитка регистрируются в OreDictionary под ключами из таблиц.
-- В этой версии Nexus ingot item и OreDictionary-ключи зарегистрированы, но рецепты для получения Nexus-слитков (smelting/crafting или машинные) самим Nexus ещё не добавляются. Они должны появиться в Nexus или в опциональных интеграциях соответствующих форков; исходные руды/слитки пока не скрываются из NEI.
-- Source mappings нужны только для поиска исходных блоков при необязательной замене/worldgen и имеют отдельные config toggles.
-- Nexus не скрывает исходные руды или слитки из NEI. Скрытие отложено, пока форки модов не синхронизируют обычные и машинные рецепты.
+- В этой версии Nexus ingot item и OreDictionary-ключи зарегистрированы, но собственные рецепты получения Nexus-слитков (smelting/crafting или машинные) Nexus ещё не добавляет.
+- Для GTNH NEI `2.9.31-GTNH` есть необязательная клиентская интеграция: она скрывает точные source-варианты из списка предметов NEI, если Nexus выбран предпочтительным OreDictionary-кандидатом. Флаги `hideIC2ItemsInNEI`, `hideNuclearCraftItemsInNEI`, `hideImmersiveEngineeringItemsInNEI` и `hideGalaxySpaceItemsInNEI` по умолчанию выключены; включай флаг только после синхронизации обычных и машинных рецептов соответствующего форка.
+- Source mappings нужны для поиска исходных блоков при необязательной замене/worldgen, имеют отдельные config toggles и используются NEI-интеграцией для точного item metadata исходной руды.
+- Без GTNH NEI Nexus продолжает работать; NEI — необязательная compile-only интеграция, а скрытие из NEI не меняет реальные рецепты, OreDictionary или доступность предметов в игровом мире.
 
 Уровень кирки — Forge `setHarvestLevel("pickaxe", level)`: `1` соответствует каменной кирке, `2` — железной. Опыт задаётся как количество XP, которое блок выбрасывает при разрушении игроком.

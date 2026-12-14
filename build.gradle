@@ -24,6 +24,20 @@ buildscript {
 
 apply plugin: 'forge'
 
+repositories {
+    maven {
+        name = 'gtnh-public'
+        url = 'https://nexus.gtnewhorizons.com/repository/public/'
+    }
+}
+
+dependencies {
+    // Compile against the latest GTNH NEI API without bundling or requiring NEI at runtime.
+    compile('com.github.GTNewHorizons:NotEnoughItems:2.9.31-GTNH:dev') {
+        transitive = false
+    }
+}
+
 version = project.hasProperty('modVersion') ? project.property('modVersion') : '1.0.0'
 group = 'ru.haswell.nexus'
 archivesBaseName = 'Haswell.Nexus'

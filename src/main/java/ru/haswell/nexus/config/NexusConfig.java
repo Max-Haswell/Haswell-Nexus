@@ -21,6 +21,7 @@ public final class NexusConfig {
             "minecraft", "haswellnexus", "ic2", "immersiveengineering", "nuclearcraft", "galaxyspace"
     ));
     private static boolean applyOrePriorityToCraftingRecipes = true;
+    private static List<String> sourceModsHiddenInNEI = Collections.emptyList();
 
     private NexusConfig() {
     }
@@ -75,6 +76,22 @@ public final class NexusConfig {
                 "Применять modPriority к входам и выходам стандартных ванильных и Forge OreDictionary crafting-рецептов для четырёх руд и трёх слитков Nexus. "
                         + "Машинные и пользовательские recipe handlers не изменяются."
         );
+
+        List<String> hiddenSourceMods = new ArrayList<String>();
+        for (String sourceModId : Arrays.asList("IC2", "NuclearCraft", "ImmersiveEngineering", "GalaxySpace")) {
+            String hideKey = "hide" + sourceModId + "ItemsInNEI";
+            boolean hideItems = configuration.getBoolean(
+                    hideKey,
+                    "nei",
+                    false,
+                    "Скрывать точные варианты руд/слитков " + sourceModId + " в GTNH NEI, если Nexus имеет более высокий приоритет. "
+                            + "Включайте только после синхронизации обычных и машинных рецептов этого форка с Haswell Nexus."
+            );
+            if (hideItems) {
+                hiddenSourceMods.add(sourceModId.toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        sourceModsHiddenInNEI = Collections.unmodifiableList(hiddenSourceMods);
 
         for (OreSourceMapping sourceMapping : NexusBlocks.getSourceMappings()) {
             sourceMapping.setReplacementEnabled(configuration.getBoolean(
@@ -152,5 +169,11 @@ public final class NexusConfig {
 
     public static boolean shouldApplyOrePriorityToCraftingRecipes() {
         return applyOrePriorityToCraftingRecipes;
+    }
+
+    /** Returns whether the exact source stacks from this mod may be hidden after recipe synchronization. */
+    public static boolean shouldHideSourceItemsInNEI(String sourceModId) {
+        return sourceModId != null
+                && sourceModsHiddenInNEI.contains(sourceModId.trim().toLowerCase(java.util.Locale.ROOT));
     }
 }

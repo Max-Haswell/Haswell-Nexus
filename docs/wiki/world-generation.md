@@ -71,9 +71,17 @@ S:modPriority <
     GalaxySpace
 >
 B:applyToCraftingRecipes=true
+
+[nei]
+B:hideIC2ItemsInNEI=false
+B:hideNuclearCraftItemsInNEI=false
+B:hideImmersiveEngineeringItemsInNEI=false
+B:hideGalaxySpaceItemsInNEI=false
 ```
 
-При `applyToCraftingRecipes=true` после загрузки всех модов приоритет применяется к входам/выходам стандартных shaped/shapeless рецептов верстака, использующих ключи `oreCopper`, `oreTin`, `oreUranium`, `oreLead`, `ingotCopper`, `ingotTin`, `ingotLead`. Произвольные `IRecipe`, машинные рецепты и отдельные recipe handlers модов не переписываются. Исходные предметы не скрываются из NEI до синхронизации обычных и машинных рецептов в форках модов.
+При `applyToCraftingRecipes=true` после загрузки всех модов приоритет применяется к входам/выходам стандартных shaped/shapeless рецептов верстака, использующих ключи `oreCopper`, `oreTin`, `oreUranium`, `oreLead`, `ingotCopper`, `ingotTin`, `ingotLead`. Произвольные `IRecipe`, машинные рецепты и отдельные recipe handlers модов не переписываются.
+
+Для GTNH NEI `2.9.31-GTNH` Nexus предоставляет необязательный клиентский plugin через `IConfigureNEI` и `API.hideItem`. Он скрывает из списка предметов точные source-варианты только если Nexus — предпочтительный OreDictionary-кандидат. Флаги `hide<ModID>ItemsInNEI` по умолчанию выключены и включаются отдельно для каждого форка только после синхронизации его обычных и машинных рецептов. Без NEI Nexus работает без этой интеграции и без runtime-зависимости.
 
 ### Замена уже созданных чанков и логи
 
