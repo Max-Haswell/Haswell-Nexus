@@ -87,16 +87,16 @@ GitHub Actions собирает мод и публикует обычный **st
 
 ## Локальная сборка
 
-Проект использует ForgeGradle 1.2, Gradle 2.14.1 и Java 8 (исходники совместимы с Java 7). Сборка с версией по умолчанию:
+Проект использует ForgeGradle 1.2, Gradle Wrapper 2.0 (как в указанном форке IC2) и Java 8. Сборка с версией по умолчанию:
 
 ```bash
-gradle setupDecompWorkspace build
+./gradlew setupDecompWorkspace build
 ```
 
-Чтобы задать версию явно, например:
+В Windows используй `gradlew.bat`. Чтобы задать версию явно, например:
 
 ```bash
-gradle setupDecompWorkspace build -PmodVersion=1.0.0
+./gradlew setupDecompWorkspace build -PmodVersion=1.0.0
 ```
 
 Сборка в рабочем контейнере не проверена: здесь отсутствуют Java и Gradle. В будущем реестр материалов можно расширить на слитки, пыль и другие формы, сохранив эту же схему стабильных идентификаторов и OreDictionary-имён.
