@@ -36,7 +36,7 @@ public final class NexusOreReplacementHandler {
         }
 
         ChunkProviderServer provider = (ChunkProviderServer) world.getChunkProvider();
-        List<?> loaded = provider.loadedChunkList;
+        List<?> loaded = provider.loadedChunks;
         List<Chunk> snapshot = new ArrayList<Chunk>();
         for (Object value : new ArrayList<Object>(loaded)) {
             if (value instanceof Chunk) {
@@ -122,7 +122,7 @@ public final class NexusOreReplacementHandler {
             return false;
         }
         ChunkProviderServer provider = (ChunkProviderServer) chunk.worldObj.getChunkProvider();
-        return provider.loadedChunkList.contains(chunk);
+        return provider.loadedChunks.contains(chunk);
     }
 
     private static final class MigrationJob {

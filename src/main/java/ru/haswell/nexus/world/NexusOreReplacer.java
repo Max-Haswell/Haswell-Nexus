@@ -34,7 +34,7 @@ public final class NexusOreReplacer {
         }
 
         ChunkProviderServer provider = (ChunkProviderServer) world.getChunkProvider();
-        if (!provider.loadedChunkList.contains(chunk)) {
+        if (!provider.loadedChunks.contains(chunk)) {
             return 0;
         }
 
