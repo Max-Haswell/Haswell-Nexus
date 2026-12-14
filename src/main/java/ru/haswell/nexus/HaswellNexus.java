@@ -7,6 +7,8 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import ru.haswell.nexus.config.NexusConfig;
 import ru.haswell.nexus.world.NexusWorldGenerator;
 
+import java.io.File;
+
 @Mod(
         modid = HaswellNexus.MOD_ID,
         name = HaswellNexus.MOD_NAME,
@@ -23,9 +25,21 @@ public final class HaswellNexus {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        NexusConfig.load(event.getSuggestedConfigurationFile());
+        NexusConfig.load(getConfigurationFile(event.getSuggestedConfigurationFile().getParentFile()));
         NexusBlocks.registerBlocks();
         NexusBlocks.registerOreDictionaryEntries();
+    }
+
+    private static File getConfigurationFile(File configurationDirectory) {
+        File configurationFile = new File(configurationDirectory, "HaswellNexus.cfg");
+        File legacyConfigurationFile = new File(configurationDirectory, "haswellnexus.cfg");
+
+        // Preserve settings from the first v1.0.0 build when it used the old lowercase filename.
+        if (!configurationFile.exists() && legacyConfigurationFile.isFile()
+                && !legacyConfigurationFile.renameTo(configurationFile)) {
+            return legacyConfigurationFile;
+        }
+        return configurationFile;
     }
 
     @Mod.EventHandler

@@ -27,7 +27,7 @@ count      = round(random.nextGaussian() * sqrt(baseCount) + baseCount)
 
 ## Конфигурация
 
-Файл: `config/haswellnexus.cfg`, категория `[worldgen]`.
+Файл: `config/HaswellNexus.cfg`, категория `[worldgen]`. При обновлении с первого тестового релиза старый `config/haswellnexus.cfg` автоматически переименуется, если новое имя ещё не занято.
 
 - `oreDensityFactor` — общий множитель плотности; значение IC2 по умолчанию `1.0`.
 - `copperOre`, `tinOre`, `uraniumOre`, `leadOre` — включение генерации каждого материала; по умолчанию `true`.

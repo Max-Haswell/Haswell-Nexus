@@ -26,7 +26,12 @@ apply plugin: 'forge'
 
 version = project.hasProperty('modVersion') ? project.property('modVersion') : '1.0.0'
 group = 'ru.haswell.nexus'
-archivesBaseName = 'HaswellNexus'
+archivesBaseName = 'Haswell.Nexus'
+
+// Keep the mod's semantic version unchanged while using the requested release filename.
+jar {
+    archiveName = "${archivesBaseName}-v${project.version}.jar"
+}
 
 // Generate the compile-time constant used by @Mod.version so metadata, the
 // release tag, and the jar filename all use the same CI-provided version.

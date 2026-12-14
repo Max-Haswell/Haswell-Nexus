@@ -6,7 +6,7 @@ import ru.haswell.nexus.OreDefinition;
 
 import java.io.File;
 
-/** Loads ore-generation settings from config/haswellnexus.cfg. */
+/** Loads ore-generation settings from config/HaswellNexus.cfg. */
 public final class NexusConfig {
     private static float oreDensityFactor = 1.0F;
 

@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Override version when rebuilding or correcting an existing stable release (for example 1.0.0)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -12,7 +17,7 @@ permissions:
 jobs:
   release:
     name: Build and publish stable mod
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip stable release]')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,16 +33,27 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ github.event.inputs.version }}
         shell: bash
         run: |
-          release_tags="$(gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease == false) | .tagName')"
-          latest_tag="$(printf '%s\n' "$release_tags" | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
-
-          if [[ -z "$latest_tag" ]]; then
-            version="1.0.0"
+          requested_version="${REQUESTED_VERSION:-}"
+          if [[ -n "$requested_version" ]]; then
+            if [[ ! "$requested_version" =~ ^1\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version override must use the format 1.x.y (without the v prefix)."
+              exit 1
+            fi
+            version="$requested_version"
+            echo "Using requested stable version v${version}"
           else
-            IFS=. read -r major minor patch <<< "${latest_tag#v}"
-            version="${major}.${minor}.$((patch + 1))"
+            release_tags="$(gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease == false) | .tagName')"
+            latest_tag="$(printf '%s\n' "$release_tags" | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+
+            if [[ -z "$latest_tag" ]]; then
+              version="1.0.0"
+            else
+              IFS=. read -r major minor patch <<< "${latest_tag#v}"
+              version="${major}.${minor}.$((patch + 1))"
+            fi
           fi
 
           echo "version=${version}" >> "$GITHUB_OUTPUT"
@@ -143,16 +159,26 @@ jobs:
         run: |
           tag="${{ steps.version.outputs.tag }}"
           version="${{ steps.version.outputs.version }}"
-          jar="build/libs/HaswellNexus-${version}.jar"
+          jar="build/libs/Haswell.Nexus-v${version}.jar"
+          title="Haswell Nexus - ${tag}"
+          notes="Стабильный релиз Haswell Nexus - ${tag}."
           test -f "$jar"
 
           # gh release create publishes a normal stable release; no --prerelease flag is used.
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
+
+            # Remove the old v1.0.0 asset name after the corrected jar is safely uploaded.
+            legacy_jar="HaswellNexus-${version}.jar"
+            asset_names="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+            if grep -Fxq "$legacy_jar" <<< "$asset_names"; then
+              gh release delete-asset "$tag" "$legacy_jar" --yes
+            fi
+            gh release edit "$tag" --title "$title" --notes "$notes"
           else
             gh release create "$tag" "$jar" \
               --target "$GITHUB_SHA" \
-              --title "Haswell.Nexus ${tag}" \
-              --notes "Стабильный релиз Haswell.Nexus ${tag}." \
+              --title "$title" \
+              --notes "$notes" \
               --latest
           fi
