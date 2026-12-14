@@ -22,7 +22,7 @@ concurrency:
 jobs:
   release:
     name: Build and publish stable mod
-    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.deleted && !contains(github.event.head_commit.message, '[skip stable release]')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.deleted }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
