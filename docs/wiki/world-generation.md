@@ -77,11 +77,15 @@ B:hideIC2ItemsInNEI=true
 B:hideNuclearCraftItemsInNEI=true
 B:hideImmersiveEngineeringItemsInNEI=true
 B:hideGalaxySpaceItemsInNEI=true
+B:IC2RecipesSynchronizedWithNexus=false
+B:NuclearCraftRecipesSynchronizedWithNexus=false
+B:ImmersiveEngineeringRecipesSynchronizedWithNexus=false
+B:GalaxySpaceRecipesSynchronizedWithNexus=false
 ```
 
 При `applyToCraftingRecipes=true` после загрузки всех модов приоритет применяется к входам/выходам стандартных shaped/shapeless рецептов верстака, использующих ключи `oreCopper`, `oreTin`, `oreUranium`, `oreLead`, `ingotCopper`, `ingotTin`, `ingotLead`. Произвольные `IRecipe`, машинные рецепты и отдельные recipe handlers модов не переписываются.
 
-Для GTNH NEI `2.9.31-GTNH` Nexus предоставляет необязательный клиентский plugin через `IConfigureNEI` и `API.hideItem`. Он скрывает из списка предметов точные source-варианты только если Nexus — предпочтительный OreDictionary-кандидат. Флаги `hide<ModID>ItemsInNEI` включены по умолчанию отдельно для каждого форка; установи `false` для мода, чьи обычные или машинные рецепты ещё не синхронизированы. Скрытие не изменяет сами recipe managers. Без NEI Nexus работает без этой интеграции и без runtime-зависимости.
+Для GTNH NEI `2.9.31-GTNH` Nexus предоставляет необязательный клиентский plugin через `IConfigureNEI` и `API.hideItem`. Точные source-варианты скрываются только если Nexus — предпочтительный OreDictionary-кандидат, включён `hide<ModID>ItemsInNEI` и выставлен соответствующий `*RecipesSynchronizedWithNexus`. Hide-флаги включены по умолчанию, но sync-флаги по умолчанию `false`: исходные стеки остаются видимыми, пока не проверена полная синхронизация обычных и машинных рецептов форка. Только сам форк должен менять собственные machine recipe managers; выставляй sync-флаг в `true` после проверки всех рецептов и поведения NEI. `API.hideItem` не переписывает recipe managers. Без NEI Nexus работает без этой интеграции и без runtime-зависимости.
 
 ### Замена уже созданных чанков и логи
 

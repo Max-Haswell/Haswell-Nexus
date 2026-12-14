@@ -11,6 +11,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraftforge.common.MinecraftForge;
 import ru.haswell.nexus.command.ReplaceLoadedOresCommand;
 import ru.haswell.nexus.config.NexusConfig;
+import ru.haswell.nexus.recipe.NexusIngotRecipes;
 import ru.haswell.nexus.recipe.NexusOrePriority;
 import ru.haswell.nexus.world.NexusOreReplacementHandler;
 import ru.haswell.nexus.world.NexusOreReplacer;
@@ -61,6 +62,7 @@ public final class HaswellNexus {
         MinecraftForge.EVENT_BUS.register(oreReplacementHandler);
         // Forge world/population events use MinecraftForge.EVENT_BUS; FML tick events use this bus.
         FMLCommonHandler.instance().bus().register(oreReplacementHandler);
+        NexusIngotRecipes.registerFurnaceRecipes();
         GameRegistry.registerWorldGenerator(new NexusWorldGenerator(), 0);
     }
 

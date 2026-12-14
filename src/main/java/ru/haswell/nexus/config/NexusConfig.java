@@ -84,10 +84,18 @@ public final class NexusConfig {
                     hideKey,
                     "nei",
                     true,
-                    "По умолчанию скрывать точные варианты руд/слитков " + sourceModId + " в GTNH NEI, если Nexus имеет более высокий приоритет. "
-                            + "Установите false, если рецепты этого форка, включая машинные, ещё не синхронизированы с Haswell Nexus."
+                    "Разрешить скрытие точных вариантов руд/слитков " + sourceModId
+                            + " из списка предметов GTNH NEI, если Nexus выбран предпочтительным."
             );
-            if (hideItems) {
+            String syncKey = sourceModId + "RecipesSynchronizedWithNexus";
+            boolean recipesSynchronized = configuration.getBoolean(
+                    syncKey,
+                    "nei",
+                    false,
+                    "Включайте только после проверки, что форк " + sourceModId
+                            + " синхронизирует с Nexus все обычные и машинные рецепты. По умолчанию false: Nexus не проверяет и не переписывает закрытые machine recipes."
+            );
+            if (hideItems && recipesSynchronized) {
                 hiddenSourceMods.add(sourceModId.toLowerCase(java.util.Locale.ROOT));
             }
         }
@@ -171,7 +179,10 @@ public final class NexusConfig {
         return applyOrePriorityToCraftingRecipes;
     }
 
-    /** Returns whether the exact source stacks from this mod may be hidden after recipe synchronization. */
+    /**
+     * Returns whether exact source stacks may be hidden from the NEI item panel.
+     * Both the hide toggle and the per-mod full-recipe-sync verification flag must be enabled.
+     */
     public static boolean shouldHideSourceItemsInNEI(String sourceModId) {
         return sourceModId != null
                 && sourceModsHiddenInNEI.contains(sourceModId.trim().toLowerCase(java.util.Locale.ROOT));
