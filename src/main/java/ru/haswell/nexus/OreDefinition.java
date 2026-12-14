@@ -33,6 +33,7 @@ public final class OreDefinition {
     private final HeightProfile heightProfile;
 
     private boolean enabled = true;
+    private boolean replacementEnabled = true;
     private int chancePerChunkPercent = 100;
     private int baseVeinsPer64;
     private int veinSize;
@@ -128,6 +129,14 @@ public final class OreDefinition {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public boolean isReplacementEnabled() {
+        return replacementEnabled;
+    }
+
+    public void setReplacementEnabled(boolean replacementEnabled) {
+        this.replacementEnabled = replacementEnabled;
     }
 
     public int getChancePerChunkPercent() {

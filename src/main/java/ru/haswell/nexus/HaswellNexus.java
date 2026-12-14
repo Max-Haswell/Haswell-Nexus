@@ -1,10 +1,17 @@
 package ru.haswell.nexus;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.registry.GameRegistry;
+import net.minecraftforge.common.MinecraftForge;
+import ru.haswell.nexus.command.ReplaceLoadedOresCommand;
 import ru.haswell.nexus.config.NexusConfig;
+import ru.haswell.nexus.recipe.NexusOrePriority;
+import ru.haswell.nexus.world.NexusOreReplacementHandler;
 import ru.haswell.nexus.world.NexusWorldGenerator;
 
 import java.io.File;
@@ -22,6 +29,8 @@ public final class HaswellNexus {
 
     @Mod.Instance(MOD_ID)
     public static HaswellNexus INSTANCE;
+
+    private NexusOreReplacementHandler oreReplacementHandler;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -44,6 +53,20 @@ public final class HaswellNexus {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        oreReplacementHandler = new NexusOreReplacementHandler();
+        MinecraftForge.EVENT_BUS.register(oreReplacementHandler);
+        // Forge world/population events use MinecraftForge.EVENT_BUS; FML tick events use this bus.
+        FMLCommonHandler.instance().bus().register(oreReplacementHandler);
         GameRegistry.registerWorldGenerator(new NexusWorldGenerator(), 0);
+    }
+
+    @Mod.EventHandler
+    public void loadComplete(FMLLoadCompleteEvent event) {
+        NexusOrePriority.applyConfiguredPriorities();
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        event.registerServerCommand(new ReplaceLoadedOresCommand(oreReplacementHandler));
     }
 }

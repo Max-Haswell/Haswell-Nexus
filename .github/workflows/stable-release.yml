@@ -3,7 +3,7 @@ name: Stable mod release
 on:
   push:
     branches:
-      - main
+      - '**'
   workflow_dispatch:
     inputs:
       version:
@@ -14,14 +14,21 @@ on:
 permissions:
   contents: write
 
+# Serialize releases because tags and patch versions are shared by all branches.
+concurrency:
+  group: stable-release-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Build and publish stable mod
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip stable release]')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.deleted && !contains(github.event.head_commit.message, '[skip stable release]')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 8
         uses: actions/setup-java@v4
@@ -37,6 +44,9 @@ jobs:
         shell: bash
         run: |
           requested_version="${REQUESTED_VERSION:-}"
+          should_release=true
+          change_count=0
+
           if [[ -n "$requested_version" ]]; then
             if [[ ! "$requested_version" =~ ^1\.[0-9]+\.[0-9]+$ ]]; then
               echo "::error::Version override must use the format 1.x.y (without the v prefix)."
@@ -49,18 +59,137 @@ jobs:
             latest_tag="$(printf '%s\n' "$release_tags" | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
 
             if [[ -z "$latest_tag" ]]; then
+              # Keep the first public release at the established 1.0.0 baseline.
               version="1.0.0"
             else
               IFS=. read -r major minor patch <<< "${latest_tag#v}"
-              version="${major}.${minor}.$((patch + 1))"
+              latest_release_tree="$(git rev-parse "${latest_tag}^{tree}")"
+              target_tree="$(git rev-parse "${GITHUB_SHA}^{tree}")"
+              if [[ "$target_tree" == "$latest_release_tree" ]]; then
+                change_count=0
+              else
+                merge_base="$(git merge-base "$latest_tag" "$GITHUB_SHA" 2>/dev/null || true)"
+                if [[ -n "$merge_base" ]]; then
+                  change_count="$(git rev-list --count --no-merges "$GITHUB_SHA" "^$merge_base")"
+                else
+                  change_count="$(git rev-list --count --no-merges "$GITHUB_SHA")"
+                fi
+              fi
+
+              if [[ "$change_count" -eq 0 ]]; then
+                version="${major}.${minor}.${patch}"
+                should_release=false
+                echo "No new non-merge commits since the latest stable release; skipping build and publication."
+              else
+                version="${major}.${minor}.$((patch + change_count))"
+              fi
             fi
           fi
 
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "tag=v${version}" >> "$GITHUB_OUTPUT"
-          echo "Building stable release v${version}"
+          echo "should_release=${should_release}" >> "$GITHUB_OUTPUT"
+          echo "change_count=${change_count}" >> "$GITHUB_OUTPUT"
+          echo "Building stable release v${version} from ${change_count} non-merge commit(s)"
+
+      - name: Generate styled release notes
+        if: ${{ steps.version.outputs.should_release == 'true' }}
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          TARGET_SHA: ${{ github.sha }}
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          version = tuple(int(part) for part in os.environ['RELEASE_VERSION'].split('.'))
+          target_sha = os.environ['TARGET_SHA']
+          repository = os.environ['REPOSITORY']
+          server_url = os.environ['SERVER_URL'].rstrip('/')
+          notes_file = Path(os.environ['NOTES_FILE'])
+
+          def run_git(*args):
+              return subprocess.run(
+                  ['git', *args], check=True, capture_output=True, text=True
+              ).stdout
+
+          tags = run_git('tag', '--list', 'v1.*').splitlines()
+          stable_tags = []
+          for tag in tags:
+              match = re.fullmatch(r'v(1)\.(\d+)\.(\d+)', tag)
+              if match:
+                  tag_version = tuple(int(part) for part in match.groups())
+                  if tag_version < version:
+                      stable_tags.append((tag_version, tag))
+
+          previous_tag = max(stable_tags)[1] if stable_tags else None
+          if previous_tag:
+              merge_base_result = subprocess.run(
+                  ['git', 'merge-base', previous_tag, target_sha],
+                  capture_output=True,
+                  text=True,
+              )
+              if merge_base_result.returncode == 0:
+                  merge_base = merge_base_result.stdout.strip()
+                  revision_range = f'{merge_base}..{target_sha}'
+              else:
+                  previous_tag = None
+                  revision_range = target_sha
+          else:
+              revision_range = target_sha
+
+          log = run_git(
+              'log', '--no-merges', '--reverse', '--format=%H%x09%s', revision_range
+          )
+          changes = []
+          for line in log.splitlines():
+              commit, separator, subject = line.partition('\t')
+              if not separator:
+                  continue
+              subject = subject.replace('|', r'\|').replace('\r', ' ').replace('\n', ' ')
+              changes.append((commit, subject))
+
+          body = [
+              '## Внесённые изменения',
+              '',
+              '| # | Описание изменений | Коммит |',
+              '|---:|---|---|',
+          ]
+          if changes:
+              for number, (commit, subject) in enumerate(changes, 1):
+                  short_sha = commit[:7]
+                  commit_url = f'{server_url}/{repository}/commit/{commit}'
+                  body.append(f'| {number} | {subject} | [{short_sha}]({commit_url}) |')
+          else:
+              body.append('| — | Нет новых коммитов после предыдущего стабильного релиза. | — |')
+
+          jar_name = f'Haswell.Nexus-v{os.environ["RELEASE_VERSION"]}.jar'
+          body.extend([
+              '',
+              '## Установка',
+              '',
+              '1. Установите Minecraft 1.7.10 и совместимый Minecraft Forge 10.13.4.1614.',
+              f'2. Скачайте `{jar_name}` из раздела **Assets** этого релиза и поместите JAR в папку `mods`.',
+              '3. Удалите предыдущие версии Haswell Nexus из `mods`, чтобы не загружать несколько версий одновременно.',
+              '4. При первом запуске появится `config/HaswellNexus.cfg`; изменения конфигурации применяются после перезапуска игры или сервера.',
+              '5. Перед миграцией старого мира сделайте резервную копию. `/haswellnexus replace-loaded` обрабатывает загруженные чанки текущего измерения; остальные можно преобразовать при загрузке, включив `autoReplaceOnChunkLoad=true`.',
+          ])
+          notes_file.write_text('\n'.join(body) + '\n', encoding='utf-8')
+          print(f'Generated {len(changes)} changelog rows in {notes_file}')
+          if previous_tag:
+              print(f'Changelog baseline: {previous_tag} (commits unique to target branch are listed).')
+          else:
+              print('No earlier reachable stable tag; changelog includes target history.')
+          PY
 
       - name: Mirror ForgeGradle 1.2 Minecraft URLs
+        if: ${{ steps.version.outputs.should_release == 'true' }}
         shell: bash
         run: |
           download_root=/tmp/mcdownload
@@ -106,6 +235,7 @@ jobs:
           curl --noproxy '*' -fsSI http://s3.amazonaws.com/Minecraft.Download/versions/1.7.10/minecraft_server.1.7.10.jar >/dev/null
 
       - name: Build Forge mod
+        if: ${{ steps.version.outputs.should_release == 'true' }}
         shell: bash
         run: |
           build_log="$RUNNER_TEMP/gradle-build.log"
@@ -153,6 +283,7 @@ jobs:
           tail -n 60 "$build_log"
 
       - name: Publish GitHub release
+        if: ${{ steps.version.outputs.should_release == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -161,8 +292,9 @@ jobs:
           version="${{ steps.version.outputs.version }}"
           jar="build/libs/Haswell.Nexus-v${version}.jar"
           title="Haswell Nexus - ${tag}"
-          notes="Стабильный релиз Haswell Nexus - ${tag}."
+          notes_file="${{ runner.temp }}/release-notes.md"
           test -f "$jar"
+          test -f "$notes_file"
 
           # gh release create publishes a normal stable release; no --prerelease flag is used.
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -174,11 +306,11 @@ jobs:
             if grep -Fxq "$legacy_jar" <<< "$asset_names"; then
               gh release delete-asset "$tag" "$legacy_jar" --yes
             fi
-            gh release edit "$tag" --title "$title" --notes "$notes"
+            gh release edit "$tag" --title "$title" --notes-file "$notes_file"
           else
             gh release create "$tag" "$jar" \
               --target "$GITHUB_SHA" \
               --title "$title" \
-              --notes "$notes" \
+              --notes-file "$notes_file" \
               --latest
           fi

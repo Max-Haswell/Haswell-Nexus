@@ -27,22 +27,53 @@ count      = round(random.nextGaussian() * sqrt(baseCount) + baseCount)
 
 ## Конфигурация
 
-Файл: `config/HaswellNexus.cfg`, категория `[worldgen]`. При обновлении с первого тестового релиза старый `config/haswellnexus.cfg` автоматически переименуется, если новое имя ещё не занято.
+Файл: `config/HaswellNexus.cfg`, категории `[worldgen]`, `[replacement]` и `[priority]`. При обновлении со сборки, использовавшей `haswellnexus.cfg`, старый файл автоматически переименуется, если имя `HaswellNexus.cfg` ещё не занято.
+
+В `[worldgen]` находятся параметры генератора Haswell Nexus:
 
 - `oreDensityFactor` — общий множитель плотности; значение IC2 по умолчанию `1.0`.
-- `copperOre`, `tinOre`, `uraniumOre`, `leadOre` — включение генерации каждого материала; по умолчанию `true`.
-- `<material>ChancePerChunkPercent` — дополнительный шанс запустить генератор этой руды в чанке. По умолчанию `100`, что не добавляет дополнительный random-roll и сохраняет формулу IC2. `0` отключает руду.
-- `<material>BaseVeinsPer64` — базовый множитель частоты; значения по умолчанию: медь `15`, олово `25`, уран `20`, свинец `8`.
-- `<material>VeinSize` — количество блоков в жиле; значения по умолчанию: медь `10`, олово `6`, уран `3`, свинец `4`.
+- `copperOre`, `tinOre`, `uraniumOre`, `leadOre` — включение fallback-генерации Nexus, если исходный блок не найден или выключено `useSourceWorldgenForMappedOres`.
+- `<material>ChancePerChunkPercent` — дополнительный шанс запуска генератора Nexus в чанке. По умолчанию `100`; `0` отключает его.
+- `<material>BaseVeinsPer64` — базовые попытки на 64 блока: медь `15`, олово `25`, уран `20`, свинец `8`.
+- `<material>VeinSize` — размер жилы: медь `10`, олово `6`, уран `3`, свинец `4`.
 
-Пример для меди:
+В `[replacement]` отображается компактная таблица соответствий `источник -> блок Nexus`:
 
 ```properties
-B:copperOre=true
-I:copperChancePerChunkPercent=100
-I:copperBaseVeinsPer64=15
-I:copperVeinSize=10
-D:oreDensityFactor=1.0
+[replacement]
+B:autoReplaceOnChunkLoad=false
+B:useSourceWorldgenForMappedOres=true
+# IC2:blockOreCopper -> haswellnexus:ore_copper (медь)
+B:IC2.blockOreCopper=true
+# IC2:blockOreTin -> haswellnexus:ore_tin (олово)
+B:IC2.blockOreTin=true
+# IC2:blockOreUran -> haswellnexus:ore_uranium (уран)
+B:IC2.blockOreUran=true
+# IC2:blockOreLead -> haswellnexus:ore_lead (свинец)
+B:IC2.blockOreLead=true
 ```
 
-Комментарии в создаваемом конфиге — на русском. Изменения генерации влияют на новые чанки; автоматического ретрогенератора нет.
+Если `useSourceWorldgenForMappedOres=true` (по умолчанию), источник IC2 создаёт жилы, а Haswell Nexus заменяет их блоки в только что сгенерированном чанке, когда соответствующее сопоставление включено. Так не появляются две независимые генерации одних и тех же руд. При выключенном переключателе сопоставления руда IC2 остаётся исходным блоком; Nexus не создаёт для неё дополнительную жилу. Чтобы использовать именно параметры Nexus из `[worldgen]`, выключи этот режим и отключи соответствующие IC2-руды в конфиге IC2.
+
+### Приоритет предметов и рецептов
+
+В `[priority]` задаётся глобальный порядок mod ID. По умолчанию Haswell Nexus предпочтительнее IC2, а ваниль (`minecraft`) стоит следующей:
+
+```properties
+[priority]
+S:modPriority <
+    haswellnexus
+    IC2
+    minecraft
+>
+B:applyToCraftingRecipes=true
+```
+
+Первый мод из списка, имеющий запись в OreDictionary для одного из четырёх ключей Nexus (`oreCopper`, `oreTin`, `oreUranium`, `oreLead`), даёт предпочтительный `ItemStack`. Этот выбор доступен другим модам через `Haswell.Nexus.API.getPreferredOreStack("oreCopper")`. Сам список `OreDictionary.getOres` Forge неизменяемый, поэтому Nexus не меняет его глобальный порядок. При `applyToCraftingRecipes=true` после загрузки всех модов приоритет применяется к входам и выходам стандартных ванильных и Forge shaped/shapeless рецептов верстака, использующих эти ключи. Произвольные `IRecipe`, машинные рецепты и отдельные recipe handlers модов не переписываются; для полной унификации можно использовать UniDict.
+
+Для миграции старых чанков есть два режима:
+
+1. Команда для игроков с уровнем прав 2 (`/haswellnexus replace-loaded`) ставит в очередь все уже загруженные чанки текущего измерения; обработка идёт порциями по два чанка за тик. Чанк, выгрузившийся до своей очереди, будет пропущен и учтён в итоговом отчёте.
+2. `autoReplaceOnChunkLoad=true` включает постепенную замену при будущих загрузках старых чанков. По умолчанию выключено, чтобы не менять мир без явного согласия.
+
+Команда не загружает все сохранённые region-файлы и не создаёт новые чанки. Для полного охвата выполни её в нужных измерениях и включи автоматический режим, чтобы остальные старые чанки конвертировались при посещении. Перед миграцией обязательно сделай резервную копию: замена блоков необратима без неё. IC2 должен быть установлен при конвертации, чтобы его исходные registry blocks были доступны.
