@@ -83,9 +83,9 @@ public final class NexusConfig {
             boolean hideItems = configuration.getBoolean(
                     hideKey,
                     "nei",
-                    false,
-                    "Скрывать точные варианты руд/слитков " + sourceModId + " в GTNH NEI, если Nexus имеет более высокий приоритет. "
-                            + "Включайте только после синхронизации обычных и машинных рецептов этого форка с Haswell Nexus."
+                    true,
+                    "По умолчанию скрывать точные варианты руд/слитков " + sourceModId + " в GTNH NEI, если Nexus имеет более высокий приоритет. "
+                            + "Установите false, если рецепты этого форка, включая машинные, ещё не синхронизированы с Haswell Nexus."
             );
             if (hideItems) {
                 hiddenSourceMods.add(sourceModId.toLowerCase(java.util.Locale.ROOT));
