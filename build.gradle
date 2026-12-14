@@ -1,0 +1,69 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven {
+            name = 'forge'
+            url = 'https://maven.minecraftforge.net'
+        }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
+    }
+}
+
+apply plugin: 'forge'
+
+version = project.hasProperty('modVersion') ? project.property('modVersion') : '1.0.0'
+group = 'ru.haswell.nexus'
+archivesBaseName = 'HaswellNexus'
+
+// Generate the compile-time constant used by @Mod.version so metadata, the
+// release tag, and the jar filename all use the same CI-provided version.
+def generatedVersionFile = file("$buildDir/generated/sources/version/ru/haswell/nexus/BuildVersion.java")
+sourceSets.main.java.srcDir file("$buildDir/generated/sources/version")
+
+task generateBuildVersion {
+    inputs.property 'modVersion', project.version
+    outputs.file generatedVersionFile
+    doLast {
+        generatedVersionFile.parentFile.mkdirs()
+        generatedVersionFile.setText("""package ru.haswell.nexus;
+
+public final class BuildVersion {
+    public static final String VERSION = "${project.version}";
+
+    private BuildVersion() {
+    }
+}
+""", 'UTF-8')
+    }
+}
+
+compileJava.dependsOn generateBuildVersion
+
+sourceCompatibility = 1.7
+targetCompatibility = 1.7
+
+// Russian source comments, names, and localization strings are UTF-8.
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+minecraft {
+    version = '1.7.10-10.13.4.1614-1.7.10'
+    runDir = 'run'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mcversion', project.minecraft.version
+
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version, 'mcversion': project.minecraft.version
+    }
+
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+}

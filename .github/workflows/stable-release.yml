@@ -1,0 +1,65 @@
+name: Stable mod release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish stable mod
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Calculate stable version
+        id: version
+        shell: bash
+        run: |
+          # The first run is v1.0.0; every later workflow run increments the patch.
+          patch=$((GITHUB_RUN_NUMBER - 1))
+          version="1.0.${patch}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+          echo "Building stable release v${version}"
+
+      - name: Set up Gradle 2.14.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '2.14.1'
+
+      - name: Build Forge mod
+        run: gradle setupDecompWorkspace build -PmodVersion=${{ steps.version.outputs.version }}
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          version="${{ steps.version.outputs.version }}"
+          jar="build/libs/HaswellNexus-${version}.jar"
+          test -f "$jar"
+
+          # gh release create publishes a normal stable release; no --prerelease flag is used.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$jar" --clobber
+          else
+            gh release create "$tag" "$jar" \
+              --target "$GITHUB_SHA" \
+              --title "Haswell.Nexus ${tag}" \
+              --notes "Стабильный релиз Haswell.Nexus ${tag}." \
+              --latest
+          fi

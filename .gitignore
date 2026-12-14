@@ -1,0 +1,16 @@
+# Gradle / ForgeGradle
+.gradle/
+build/
+out/
+run/
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Local launcher/config files
+/config/
+eula.txt
