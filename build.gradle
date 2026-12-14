@@ -5,6 +5,18 @@ buildscript {
             name = 'forge'
             url = 'https://maven.minecraftforge.net'
         }
+        maven {
+            name = 'forge-legacy'
+            url = 'http://files.minecraftforge.net/maven'
+        }
+        maven {
+            name = 'sonatype'
+            url = 'https://oss.sonatype.org/content/repositories/snapshots/'
+        }
+        maven {
+            name = 'minecraftforge-libraries'
+            url = 'https://libraries.minecraft.net'
+        }
     }
     dependencies {
         classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
